@@ -1,0 +1,19 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Budal Kerjo",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Budal Kerjo",
+  "start_url": "/",
+  "theme_color": "#4f46e5",
+  "id": "com.github.budalkerjo",
+  "description": "This application is help to tracking your progress in applying jobs",
+  "prefer_related_applications": true,
+  "categories": [
+    "personalization",
+    "productivity",
+    "social networking"
+  ]
+}
