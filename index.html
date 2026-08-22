@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Budal Kerjo - Bismillah 19 jt lapangan pekerjaan</title>
+  
+  <!-- PWA Web App Manifest (Inline) -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Budal Kerjo","short_name":"Budal Kerjo","description":"Bismillah 19 jt lapangan pekerjaan","start_url":"./","display":"standalone","background_color":"#0f172a","theme_color":"#4f46e5","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/3855/3855301.png","sizes":"512x512","type":"image/png"}]}'>
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Budal Kerjo">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- React 18 CDN & Babel -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    /* Custom Scrollbars and Animations */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #334155; }
+    .kanban-col { min-height: calc(100vh - 280px); }
+    .dragging { opacity: 0.5; cursor: grabbing; }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans min-h-full transition-colors duration-200">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // Default sample data for first-time visitors
+    const INITIAL_APPLICATIONS = [
+      {
+        id: '1',
+        company: 'GoTo Group',
+        position: 'Senior Frontend Engineer',
+        location: 'Jakarta (Hybrid)',
+        type: 'Full-Time',
+        platform: 'LinkedIn',
+        dateApplied: '2026-02-10',
+        status: 'Interview User',
+        salary: 'Rp 22.000.000 - Rp 28.000.000',
+        contactPerson: 'Siti HR (siti@goto.com)',
+        jobUrl: 'https://linkedin.com/jobs/sample1',
+        notes: 'User interview jam 14:00 WIB via Zoom. Siapkan portofolio React & System Design.',
+        history: [
+          { date: '2026-02-10', status: 'Applied', note: 'Kirim CV via LinkedIn' },
+          { date: '2026-02-14', status: 'Screening', note: 'HR email membalas untuk konfirmasi kualifikasi' },
+          { date: '2026-02-18', status: 'Interview User', note: 'Undangan Wawancara User dikirim' }
+        ]
+      },
+      {
+        id: '2',
+        company: 'Traveloka',
+        position: 'Fullstack Developer',
+        location: 'BSD City (Onsite)',
+        type: 'Full-Time',
+        platform: 'Website Perusahaan',
+        dateApplied: '2026-02-05',
+        status: 'Technical Test',
+        salary: 'Rp 18.000.000',
+        contactPerson: 'Budi Talent Acquisition',
+        jobUrl: 'https://careers.traveloka.com/jobs/sample2',
+        notes: 'Take-home assignment dikirim. Deadline: 22 Februari 2026.',
+        history: [
+          { date: '2026-02-05', status: 'Applied', note: 'Apply di portal karir' },
+          { date: '2026-02-12', status: 'Technical Test', note: 'Soal tes koding dikirim via email' }
+        ]
+      },
+      {
+        id: '3',
+        company: 'Bukalapak',
+        position: 'Product Designer / UI UX',
+        location: 'Remote',
+        type: 'Contract',
+        platform: 'Glints',
+        dateApplied: '2026-01-28',
+        status: 'Offering',
+        salary: 'Rp 16.000.000',
+        contactPerson: 'Recruiter Amanda',
+        jobUrl: '',
+        notes: 'Offering letter sudah diterima. Lagi nego benefit kacamata & bonus tahunan.',
+        history: [
+          { date: '2026-01-28', status: 'Applied', note: 'Lamaran terkirim via Glints' },
+          { date: '2026-02-02', status: 'Interview HR', note: 'Sesi perkenalan HR' },
+          { date: '2026-02-15', status: 'Offering', note: 'Menerima draf tawaran kerja' }
+        ]
+      },
+      {
+        id: '4',
+        company: 'Shopee',
+        position: 'Backend Developer (Go)',
+        location: 'Jakarta',
+        type: 'Full-Time',
+        platform: 'JobStreet',
+        dateApplied: '2026-01-15',
+        status: 'Rejected',
+        salary: 'Rp 20.000.000',
+        contactPerson: '-',
+        jobUrl: '',
+        notes: 'Ditolak di tahap screening awal. Mungkin kuota sudah penuh.',
+        history: [
+          { date: '2026-01-15', status: 'Applied', note: 'Apply lewat JobStreet' },
+          { date: '2026-01-25', status: 'Rejected', note: 'Mendapat rejection email standar' }
+        ]
+      }
+    ];
+
+    const STATUS_OPTIONS = [
+      { key: 'Applied', label: 'Terkirim', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border-blue-200 dark:border-blue-800', dot: 'bg-blue-500' },
+      { key: 'Screening', label: 'Screening HR', color: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800', dot: 'bg-cyan-500' },
+      { key: 'Technical Test', label: 'Tes Teknis', color: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300 border-purple-200 dark:border-purple-800', dot: 'bg-purple-500' },
+      { key: 'Interview HR', label: 'Interview HR', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 border-amber-200 dark:border-amber-800', dot: 'bg-amber-500' },
+      { key: 'Interview User', label: 'Interview User', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 border-orange-200 dark:border-orange-800', dot: 'bg-orange-500' },
+      { key: 'Offering', label: 'Offering / Nego', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800', dot: 'bg-emerald-500' },
+      { key: 'Accepted', label: 'Diterima 🎉', color: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 border-green-200 dark:border-green-800', dot: 'bg-green-500' },
+      { key: 'Rejected', label: 'Ditolak', color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 border-rose-200 dark:border-rose-800', dot: 'bg-rose-500' }
+    ];
+
+    const PLATFORMS = ['LinkedIn', 'JobStreet', 'Glints', 'Website Perusahaan', 'Kalibrr', 'Referral / Koneksi', 'Email Direct', 'Lainnya'];
+
+    // Helper functions
+    const getStatusMeta = (statusKey) => {
+      return STATUS_OPTIONS.find(s => s.key === statusKey) || { label: statusKey, color: 'bg-slate-100 text-slate-700', dot: 'bg-slate-400' };
+    };
+
+    const formatDate = (dateStr) => {
+      if (!dateStr) return '-';
+      try {
+        const d = new Date(dateStr);
+        return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      } catch (e) {
+        return dateStr;
+      }
+    };
+
+    function Toast({ toast, onClose }) {
+      if (!toast) return null;
+      return (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 px-4 py-3 rounded-xl shadow-2xl transition-all duration-300 animate-bounce">
+          <i className={`fa-solid ${toast.type === 'error' ? 'fa-circle-xmark text-rose-400' : 'fa-circle-check text-emerald-400'}`}></i>
+          <span className="text-sm font-medium">{toast.message}</span>
+          <button onClick={onClose} className="ml-2 text-slate-400 hover:text-white dark:hover:text-slate-900">
+            <i className="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      );
+    }
+
+    function AiModal({ isOpen, onClose, job }) {
+      const [aiTask, setAiTask] = useState('followup');
+      const [customPrompt, setCustomPrompt] = useState('');
+      const [apiKey, setApiKey] = useState(() => localStorage.getItem('gemini_user_key') || '');
+      const [aiResponse, setAiResponse] = useState('');
+      const [loading, setLoading] = useState(false);
+      const [copied, setCopied] = useState(false);
+
+      useEffect(() => {
+        if (!isOpen) {
+          setAiResponse('');
+          setLoading(false);
+        }
+      }, [isOpen]);
+
+      if (!isOpen || !job) return null;
+
+      const handleSaveKey = (val) => {
+        setApiKey(val);
+        localStorage.setItem('gemini_user_key', val);
+      };
+
+      const handleGenerateAi = async () => {
+        setLoading(true);
+        setAiResponse('');
+
+        let systemInstruction = "Kamu adalah HR Specialist & Career Coach profesional yang ramah dan suportif.";
+        let userPrompt = "";
+
+        if (aiTask === 'followup') {
+          systemInstruction = "Kamu adalah kandidat profesional. Buatkan draft email follow-up yang sopan, formal, dan meyakinkan kepada HR/Recruiter dalam Bahasa Indonesia.";
+          userPrompt = `Buatkan email follow-up untuk status lamaran pekerjaan berikut:\nPerusahaan: ${job.company}\nPosisi: ${job.position}\nStatus Saat Ini: ${job.status}\nTanggal Melamar: ${job.dateApplied}\nKontak HR: ${job.contactPerson || 'Tim HR'}.\nInstruksi tambahan dari user: ${customPrompt || 'Tanyakan progres seleksi secara ramah.'}`;
+        } else if (aiTask === 'tips') {
+          systemInstruction = "Kamu adalah Pakar Karir & Interviewer berpengalaman.";
+          userPrompt = `Berikan 5 tips persiapan interview dan pertanyaan tebakan yang sering ditanyakan untuk posisi ${job.position} di perusahaan seperti ${job.company}. Sertakan pula rekomendasi pertanyaan cerdas yang bisa dikembalikan kandidat kepada HR/User.`;
+        } else {
+          systemInstruction = "Kamu adalah Asisten Karir AI.";
+          userPrompt = `Berikan analisis ringkas dan 3 langkah aksi strategis berikutnya yang harus dilakukan kandidat untuk lamaran di ${job.company} sebagai ${job.position} dengan status saat ini '${job.status}'. ${customPrompt}`;
+        }
+
+        try {
+          const effectiveKey = apiKey.trim();
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${effectiveKey}`;
+
+          const payload = {
+            contents: [{ parts: [{ text: userPrompt }] }],
+            systemInstruction: { parts: [{ text: systemInstruction }] }
+          };
+
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!res.ok) {
+            throw new Error(`HTTP Error: ${res.status}`);
+          }
+
+          const data = await res.json();
+          const textOutput = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+          if (textOutput) {
+            setAiResponse(textOutput);
+          } else {
+            setAiResponse("Tidak ada respon yang berhasil dibuat oleh AI. Silakan coba lagi.");
+          }
+        } catch (err) {
+          console.error(err);
+          // Fallback response jika API Key tidak ada atau request gagal
+          setAiResponse(
+            `[Rekomendasi Otomatis Modul Offline]\n\n` +
+            `Berikut saran tindak lanjut untuk posisi ${job.position} di ${job.company}:\n` +
+            `1. Kirim pesan follow-up singkat dan sopan kepada ${job.contactPerson || 'Recruiter'} untuk menanyakan kabar perkembangan berkas.\n` +
+            `2. Tinjau kembali portofolio dan poin-poin penting pada deskripsi pekerjaan ${job.position}.\n` +
+            `3. Siapkan daftar pertanyaan seputar budaya kerja perusahaan dan ekspektasi peranan.`
+          );
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const copyToClipboard = () => {
+        try {
+          navigator.clipboard.writeText(aiResponse);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        } catch (e) {
+          console.error("Failed to copy", e);
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 my-8">
+            <div className="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-700">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg">
+                  <i className="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold font-display text-slate-900 dark:text-white">AI Career Assistant</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{job.company} — {job.position}</p>
+                </div>
+              </div>
+              <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-2">
+                <i className="fa-solid fa-xmark text-lg"></i>
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Gemini API Key (Opsional):</label>
+                <input
+                  type="password"
+                  placeholder="Masukkan Gemini API Key kamu untuk hasil live..."
+                  value={apiKey}
+                  onChange={(e) => handleSaveKey(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Pilih Tugas AI:</label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    onClick={() => setAiTask('followup')}
+                    className={`p-3 rounded-xl border text-left text-xs font-medium flex flex-col gap-1 transition-all ${
+                      aiTask === 'followup' 
+                      ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 ring-2 ring-indigo-500/20' 
+                      : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
+                    }`}
+                  >
+                    <i className="fa-solid fa-paper-plane text-sm"></i>
+                    <span>Draft Email Follow-Up</span>
+                  </button>
+                  <button
+                    onClick={() => setAiTask('tips')}
+                    className={`p-3 rounded-xl border text-left text-xs font-medium flex flex-col gap-1 transition-all ${
+                      aiTask === 'tips' 
+                      ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 ring-2 ring-indigo-500/20' 
+                      : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
+                    }`}
+                  >
+                    <i className="fa-solid fa-comments text-sm"></i>
+                    <span>Tips & Kisi Wawancara</span>
+                  </button>
+                  <button
+                    onClick={() => setAiTask('summary')}
+                    className={`p-3 rounded-xl border text-left text-xs font-medium flex flex-col gap-1 transition-all ${
+                      aiTask === 'summary' 
+                      ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 ring-2 ring-indigo-500/20' 
+                      : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
+                    }`}
+                  >
+                    <i className="fa-solid fa-lightbulb text-sm"></i>
+                    <span>Rekomendasi Aksi</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Catatan Tambahan untuk AI (Opsional):</label>
+                <input
+                  type="text"
+                  placeholder="Misal: 'Sebutkan bahwa saya punya portofolio terbaru', atau 'Minta saran gaji nego'"
+                  value={customPrompt}
+                  onChange={(e) => setCustomPrompt(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <button
+                onClick={handleGenerateAi}
+                disabled={loading}
+                className="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-medium text-sm rounded-xl shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+              >
+                {loading ? (
+                  <>
+                    <i className="fa-solid fa-spinner animate-spin"></i>
+                    <span>Memproses AI...</span>
+                  </>
+                ) : (
+                  <>
+                    <i className="fa-solid fa-bolt"></i>
+                    <span>Generate Hasil AI</span>
+                  </>
+                )}
+              </button>
+
+              {aiResponse && (
+                <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Hasil Analisis / Teks AI:</span>
+                    <button
+                      onClick={copyToClipboard}
+                      className="px-3 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-slate-700 dark:text-slate-200 flex items-center gap-1 transition-colors"
+                    >
+                      <i className={`fa-solid ${copied ? 'fa-check text-emerald-500' : 'fa-copy'}`}></i>
+                      <span>{copied ? 'Tersalin!' : 'Salin Teks'}</span>
+                    </button>
+                  </div>
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm whitespace-pre-wrap font-sans max-h-60 overflow-y-auto leading-relaxed text-slate-700 dark:text-slate-300">
+                    {aiResponse}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      // LocalStorage Sync for Applications
+      const [applications, setApplications] = useState(() => {
+        const saved = localStorage.getItem('budalkerjo_applications') || localStorage.getItem('jobpulse_applications');
+        if (saved) {
+          try { return JSON.parse(saved); } catch (e) { return INITIAL_APPLICATIONS; }
+        }
+        return INITIAL_APPLICATIONS;
+      });
+
+      const [darkMode, setDarkMode] = useState(() => {
+        const savedTheme = localStorage.getItem('budalkerjo_theme') || localStorage.getItem('jobpulse_theme');
+        if (savedTheme !== null) {
+          return savedTheme === 'dark';
+        }
+        return true; // Default ke Dark Mode jika belum ada pilihan tersimpan
+      });
+
+      // View & Filter States
+      const [viewMode, setViewMode] = useState(() => localStorage.getItem('budalkerjo_view') || 'table'); // 'table' | 'kanban'
+      const [searchQuery, setSearchQuery] = useState('');
+      const [statusFilter, setStatusFilter] = useState('ALL');
+      const [platformFilter, setPlatformFilter] = useState('ALL');
+      const [sortBy, setSortBy] = useState('newest');
+
+      // Modals State
+      const [isFormOpen, setIsFormOpen] = useState(false);
+      const [editingJob, setEditingJob] = useState(null);
+      const [detailJob, setDetailJob] = useState(null);
+      const [aiModalJob, setAiModalJob] = useState(null);
+      const [toast, setToast] = useState(null);
+      const [draggedJobId, setDraggedJobId] = useState(null);
+
+      // Form State
+      const [formData, setFormData] = useState({
+        company: '',
+        position: '',
+        location: '',
+        type: 'Full-Time',
+        platform: 'LinkedIn',
+        dateApplied: new Date().toISOString().split('T')[0],
+        status: 'Applied',
+        salary: '',
+        contactPerson: '',
+        jobUrl: '',
+        notes: ''
+      });
+
+      // Save applications to localStorage on change
+      useEffect(() => {
+        localStorage.setItem('budalkerjo_applications', JSON.stringify(applications));
+      }, [applications]);
+
+      // Save view mode preference to localStorage
+      useEffect(() => {
+        localStorage.setItem('budalkerjo_view', viewMode);
+      }, [viewMode]);
+
+      // Apply Dark Mode class to root
+      useEffect(() => {
+        if (darkMode) {
+          document.documentElement.classList.add('dark');
+          localStorage.setItem('budalkerjo_theme', 'dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+          localStorage.setItem('budalkerjo_theme', 'light');
+        }
+      }, [darkMode]);
+
+      const showToast = (message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3000);
+      };
+
+      // Form Controls
+      const openAddModal = () => {
+        setEditingJob(null);
+        setFormData({
+          company: '',
+          position: '',
+          location: '',
+          type: 'Full-Time',
+          platform: 'LinkedIn',
+          dateApplied: new Date().toISOString().split('T')[0],
+          status: 'Applied',
+          salary: '',
+          contactPerson: '',
+          jobUrl: '',
+          notes: ''
+        });
+        setIsFormOpen(true);
+      };
+
+      const openEditModal = (job) => {
+        setEditingJob(job);
+        setFormData({
+          company: job.company || '',
+          position: job.position || '',
+          location: job.location || '',
+          type: job.type || 'Full-Time',
+          platform: job.platform || 'LinkedIn',
+          dateApplied: job.dateApplied || new Date().toISOString().split('T')[0],
+          status: job.status || 'Applied',
+          salary: job.salary || '',
+          contactPerson: job.contactPerson || '',
+          jobUrl: job.jobUrl || '',
+          notes: job.notes || ''
+        });
+        setIsFormOpen(true);
+      };
+
+      const handleSaveApplication = (e) => {
+        e.preventDefault();
+        if (!formData.company.trim() || !formData.position.trim()) {
+          showToast('Nama perusahaan dan posisi wajib diisi!', 'error');
+          return;
+        }
+
+        if (editingJob) {
+          // Edit Existing
+          const isStatusChanged = editingJob.status !== formData.status;
+          const updatedHistory = isStatusChanged 
+            ? [{ date: new Date().toISOString().split('T')[0], status: formData.status, note: 'Status diperbarui' }, ...(editingJob.history || [])]
+            : (editingJob.history || []);
+
+          const updated = applications.map(app => app.id === editingJob.id ? {
+            ...editingJob,
+            ...formData,
+            history: updatedHistory
+          } : app);
+
+          setApplications(updated);
+          showToast(`Lamaran di ${formData.company} berhasil diperbarui!`);
+        } else {
+          // Add New
+          const newApp = {
+            id: Date.now().toString(),
+            ...formData,
+            history: [{
+              date: formData.dateApplied,
+              status: formData.status,
+              note: 'Lamaran dibuat'
+            }]
+          };
+          setApplications([newApp, ...applications]);
+          showToast(`Lamaran baru di ${formData.company} berhasil ditambahkan!`);
+        }
+
+        setIsFormOpen(false);
+      };
+
+      const handleDelete = (id, companyName) => {
+        if (window.confirm(`Apakah Anda yakin ingin menghapus lamaran di ${companyName}?`)) {
+          setApplications(applications.filter(a => a.id !== id));
+          if (detailJob?.id === id) setDetailJob(null);
+          showToast('Lamaran telah dihapus.');
+        }
+      };
+
+      const handleUpdateStatusDirect = (jobId, newStatus) => {
+        const targetJob = applications.find(a => a.id === jobId);
+        if (!targetJob || targetJob.status === newStatus) return;
+
+        const updated = applications.map(app => {
+          if (app.id === jobId) {
+            const newHistory = [
+              { date: new Date().toISOString().split('T')[0], status: newStatus, note: 'Status diperbarui' },
+              ...(app.history || [])
+            ];
+            return { ...app, status: newStatus, history: newHistory };
+          }
+          return app;
+        });
+
+        setApplications(updated);
+        showToast(`Status ${targetJob.company} diubah ke ${getStatusMeta(newStatus).label}`);
+      };
+
+      // Drag & Drop Handlers for Kanban Board
+      const handleDragStart = (e, id) => {
+        setDraggedJobId(id);
+        e.dataTransfer.setData('text/plain', id);
+      };
+
+      const handleDragOver = (e) => {
+        e.preventDefault();
+      };
+
+      const handleDrop = (e, targetStatus) => {
+        e.preventDefault();
+        const id = e.dataTransfer.getData('text/plain') || draggedJobId;
+        if (id) {
+          handleUpdateStatusDirect(id, targetStatus);
+        }
+        setDraggedJobId(null);
+      };
+
+      // Export / Import JSON & CSV
+      const exportToJSON = () => {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(applications, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `BudalKerjo_Backup_${new Date().toISOString().split('T')[0]}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+        showToast('Backup JSON berhasil diunduh!');
+      };
+
+      const exportToCSV = () => {
+        let csvContent = "data:text/csv;charset=utf-8,Perusahaan,Posisi,Lokasi,Tipe,Platform,Tanggal Melamar,Status,Gaji,Kontak HR,Link,Catatan\n";
+        applications.forEach(a => {
+          const row = [
+            `"${a.company || ''}"`,
+            `"${a.position || ''}"`,
+            `"${a.location || ''}"`,
+            `"${a.type || ''}"`,
+            `"${a.platform || ''}"`,
+            `"${a.dateApplied || ''}"`,
+            `"${a.status || ''}"`,
+            `"${a.salary || ''}"`,
+            `"${a.contactPerson || ''}"`,
+            `"${a.jobUrl || ''}"`,
+            `"${(a.notes || '').replace(/"/g, '""')}"`
+          ].join(",");
+          csvContent += row + "\n";
+        });
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `BudalKerjo_Export_${new Date().toISOString().split('T')[0]}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast('Data CSV berhasil diekspor!');
+      };
+
+      const handleImportJSON = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const imported = JSON.parse(event.target.result);
+            if (Array.isArray(imported)) {
+              setApplications(imported);
+              showToast(`${imported.length} data lamaran berhasil diimpor!`);
+            } else {
+              showToast('Format file JSON tidak valid.', 'error');
+            }
+          } catch (err) {
+            showToast('Gagal membaca file JSON.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      // Filtered & Sorted Applications
+      const filteredApps = useMemo(() => {
+        const query = searchQuery.trim().toLowerCase();
+        return applications.filter(app => {
+          const matchSearch = 
+            (app.company || '').toLowerCase().includes(query) ||
+            (app.position || '').toLowerCase().includes(query) ||
+            (app.notes || '').toLowerCase().includes(query);
+
+          const matchStatus = statusFilter === 'ALL' || app.status === statusFilter;
+          const matchPlatform = platformFilter === 'ALL' || app.platform === platformFilter;
+
+          return matchSearch && matchStatus && matchPlatform;
+        }).sort((a, b) => {
+          if (sortBy === 'newest') return new Date(b.dateApplied) - new Date(a.dateApplied);
+          if (sortBy === 'oldest') return new Date(a.dateApplied) - new Date(b.dateApplied);
+          if (sortBy === 'company') return (a.company || '').localeCompare(b.company || '');
+          return 0;
+        });
+      }, [applications, searchQuery, statusFilter, platformFilter, sortBy]);
+
+      // Metrics & Statistics
+      const stats = useMemo(() => {
+        const total = applications.length;
+        const active = applications.filter(a => !['Accepted', 'Rejected'].includes(a.status)).length;
+        const interviews = applications.filter(a => ['Interview HR', 'Interview User', 'Technical Test'].includes(a.status)).length;
+        const offers = applications.filter(a => a.status === 'Offering' || a.status === 'Accepted').length;
+        const responseRate = total > 0 ? Math.round(((total - applications.filter(a => a.status === 'Applied').length) / total) * 100) : 0;
+
+        return { total, active, interviews, offers, responseRate };
+      }, [applications]);
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* Top Navigation Header */}
+          <header className="sticky top-0 z-30 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 transition-colors">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 text-white flex items-center justify-center font-display font-extrabold text-xl shadow-md shadow-brand-500/20">
+                  <i className="fa-solid fa-briefcase"></i>
+                </div>
+                <div>
+                  <h1 className="font-display font-bold text-lg text-slate-900 dark:text-white leading-none">Budal Kerjo</h1>
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-brand-600 dark:text-brand-400">Bismillah 19 jt lapangan pekerjaan</span>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2 sm:gap-3">
+                <button
+                  onClick={openAddModal}
+                  className="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs sm:text-sm font-semibold shadow-md shadow-brand-500/20 flex items-center gap-2 transition-all active:scale-95"
+                >
+                  <i className="fa-solid fa-plus"></i>
+                  <span className="hidden sm:inline">Tambah Lamaran</span>
+                </button>
+
+                <div className="h-6 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block"></div>
+
+                {/* Import / Export Menu */}
+                <div className="relative group">
+                  <button className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs transition-colors">
+                    <i className="fa-solid fa-file-export"></i>
+                  </button>
+                  <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-1 hidden group-hover:block z-40">
+                    <button onClick={exportToJSON} className="w-full text-left px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2">
+                      <i className="fa-solid fa-code text-indigo-500"></i> Backup JSON
+                    </button>
+                    <button onClick={exportToCSV} className="w-full text-left px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2">
+                      <i className="fa-solid fa-file-csv text-emerald-500"></i> Ekspor CSV / Excel
+                    </button>
+                    <label className="w-full text-left px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 cursor-pointer border-t border-slate-100 dark:border-slate-700">
+                      <i className="fa-solid fa-file-import text-amber-500"></i> Impor Data JSON
+                      <input type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Dark Mode Toggle */}
+                <button
+                  onClick={() => setDarkMode(!darkMode)}
+                  className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs transition-colors"
+                  title="Ganti Tema"
+                >
+                  <i className={`fa-solid ${darkMode ? 'fa-sun text-amber-400' : 'fa-moon text-indigo-600'}`}></i>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+            
+            {/* Stats Dashboard */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                  <i className="fa-solid fa-paper-plane text-lg"></i>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Lamaran</p>
+                  <p className="text-xl font-bold font-display text-slate-900 dark:text-white">{stats.total}</p>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <i className="fa-solid fa-spinner text-lg"></i>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sedang Diproses</p>
+                  <p className="text-xl font-bold font-display text-slate-900 dark:text-white">{stats.active}</p>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                  <i className="fa-solid fa-comments text-lg"></i>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Interview & Tes</p>
+                  <p className="text-xl font-bold font-display text-slate-900 dark:text-white">{stats.interviews}</p>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <i className="fa-solid fa-trophy text-lg"></i>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Offering / Lolos</p>
+                  <p className="text-xl font-bold font-display text-slate-900 dark:text-white">{stats.offers}</p>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-3 col-span-2 sm:col-span-1">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                  <i className="fa-solid fa-chart-line text-lg"></i>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Response Rate</p>
+                  <p className="text-xl font-bold font-display text-slate-900 dark:text-white">{stats.responseRate}%</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Toolbar Controls */}
+            <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm space-y-4">
+              <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                
+                {/* Search Bar */}
+                <div className="relative flex-1">
+                  <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                  <input
+                    type="text"
+                    placeholder="Cari posisi, nama perusahaan, atau catatan..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                  {searchQuery && (
+                    <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
+                      <i className="fa-solid fa-xmark"></i>
+                    </button>
+                  )}
+                </div>
+
+                {/* Filters & View Switches */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    <option value="ALL">Semua Status</option>
+                    {STATUS_OPTIONS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+                  </select>
+
+                  <select
+                    value={platformFilter}
+                    onChange={(e) => setPlatformFilter(e.target.value)}
+                    className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    <option value="ALL">Semua Platform</option>
+                    {PLATFORMS.map(p => <option key={p} value={p}>{p}</option>)}
+                  </select>
+
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    <option value="newest">Terbaru</option>
+                    <option value="oldest">Terlama</option>
+                    <option value="company">Perusahaan (A-Z)</option>
+                  </select>
+
+                  <div className="h-6 w-px bg-slate-200 dark:bg-slate-700 mx-1"></div>
+
+                  {/* View Mode Toggle Switch */}
+                  <div className="bg-slate-100 dark:bg-slate-900 p-1 rounded-xl flex items-center border border-slate-200 dark:border-slate-700">
+                    <button
+                      onClick={() => setViewMode('kanban')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                        viewMode === 'kanban' 
+                        ? 'bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 shadow-sm' 
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      <i className="fa-solid fa-table-columns"></i>
+                      <span>Papan</span>
+                    </button>
+                    <button
+                      onClick={() => setViewMode('table')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                        viewMode === 'table' 
+                        ? 'bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 shadow-sm' 
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      <i className="fa-solid fa-list-check"></i>
+                      <span>Tabel</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {filteredApps.length === 0 ? (
+              <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 my-4">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-400 flex items-center justify-center text-2xl">
+                  <i className="fa-solid fa-folder-open"></i>
+                </div>
+                <h3 className="text-lg font-bold text-slate-800 dark:text-white">Tidak ada data lamaran</h3>
+                <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">Coba sesuaikan kata kunci pencarian atau tambah lamaran pekerjaan baru kamu.</p>
+                <button
+                  onClick={openAddModal}
+                  className="mt-4 px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-semibold shadow-md shadow-brand-500/20"
+                >
+                  + Tambah Lamaran Baru
+                </button>
+              </div>
+            ) : viewMode === 'kanban' ? (
+              /* Kanban View dengan Drag & Drop */
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto pb-4">
+                {STATUS_OPTIONS.map(statusObj => {
+                  const items = filteredApps.filter(a => a.status === statusObj.key);
+                  return (
+                    <div 
+                      key={statusObj.key} 
+                      onDragOver={handleDragOver}
+                      onDrop={(e) => handleDrop(e, statusObj.key)}
+                      className="bg-slate-100/70 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 flex flex-col kanban-col transition-colors hover:border-brand-300 dark:hover:border-brand-700"
+                    >
+                      <div className="flex items-center justify-between px-2 py-1.5 mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className={`w-2.5 h-2.5 rounded-full ${statusObj.dot}`}></span>
+                          <h4 className="font-display font-bold text-xs text-slate-700 dark:text-slate-200">{statusObj.label}</h4>
+                        </div>
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200/50 dark:border-slate-600/50">
+                          {items.length}
+                        </span>
+                      </div>
+
+                      <div className="flex-1 space-y-3 overflow-y-auto max-h-[600px] pr-1">
+                        {items.map(job => (
+                          <div
+                            key={job.id}
+                            draggable
+                            onDragStart={(e) => handleDragStart(e, job.id)}
+                            className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-md transition-all group relative cursor-grab active:cursor-grabbing"
+                            onClick={() => setDetailJob(job)}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h5 className="font-bold text-slate-900 dark:text-white text-sm line-clamp-1 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                                  {job.position}
+                                </h5>
+                                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">{job.company}</p>
+                              </div>
+
+                              <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); setAiModalJob(job); }}
+                                  title="Gunakan AI Assistant"
+                                  className="p-1 text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 rounded-lg text-xs"
+                                >
+                                  <i className="fa-solid fa-wand-magic-sparkles"></i>
+                                </button>
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); openEditModal(job); }}
+                                  title="Edit"
+                                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg text-xs"
+                                >
+                                  <i className="fa-solid fa-pen"></i>
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="mt-3 pt-2 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                              <span className="flex items-center gap-1">
+                                <i className="fa-regular fa-calendar text-[10px]"></i>
+                                {formatDate(job.dateApplied)}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-medium">
+                                {job.platform}
+                              </span>
+                            </div>
+
+                            {/* Quick Status Shift Selector */}
+                            <div className="mt-3 pt-2 flex items-center justify-between border-t border-slate-100 dark:border-slate-700/60" onClick={(e) => e.stopPropagation()}>
+                              <span className="text-[10px] text-slate-400 font-medium">Pindah Status:</span>
+                              <select
+                                value={job.status}
+                                onChange={(e) => handleUpdateStatusDirect(job.id, e.target.value)}
+                                className="text-[10px] py-0.5 px-1.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium focus:outline-none"
+                              >
+                                {STATUS_OPTIONS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+                              </select>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              /* Table View */
+              <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                    <thead className="bg-slate-50 dark:bg-slate-900/60 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-700">
+                      <tr>
+                        <th className="px-4 py-3.5">Perusahaan & Posisi</th>
+                        <th className="px-4 py-3.5">Tanggal Melamar</th>
+                        <th className="px-4 py-3.5">Platform</th>
+                        <th className="px-4 py-3.5">Lokasi / Tipe</th>
+                        <th className="px-4 py-3.5">Status</th>
+                        <th className="px-4 py-3.5 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                      {filteredApps.map(job => {
+                        const statusMeta = getStatusMeta(job.status);
+                        return (
+                          <tr key={job.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition-colors cursor-pointer" onClick={() => setDetailJob(job)}>
+                            <td className="px-4 py-3">
+                              <div className="font-bold text-slate-900 dark:text-white text-sm">{job.company}</div>
+                              <div className="text-slate-500 text-xs font-medium">{job.position}</div>
+                            </td>
+                            <td className="px-4 py-3 font-medium whitespace-nowrap">
+                              {formatDate(job.dateApplied)}
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                                {job.platform}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <div>{job.location || '-'}</div>
+                              <div className="text-[10px] text-slate-400">{job.type}</div>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className={`px-2.5 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 ${statusMeta.color}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`}></span>
+                                {statusMeta.label}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                onClick={() => setAiModalJob(job)}
+                                className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400 text-xs transition-colors"
+                                title="AI Assistant"
+                              >
+                                <i className="fa-solid fa-wand-magic-sparkles"></i>
+                              </button>
+                              <button
+                                onClick={() => openEditModal(job)}
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs transition-colors"
+                                title="Edit"
+                              >
+                                <i className="fa-solid fa-pen"></i>
+                              </button>
+                              <button
+                                onClick={() => handleDelete(job.id, job.company)}
+                                className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400 text-xs transition-colors"
+                                title="Hapus"
+                              >
+                                <i className="fa-solid fa-trash"></i>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* Form Modal */}
+          {isFormOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+              <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 my-8">
+                <div className="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-700">
+                  <h3 className="text-lg font-bold font-display text-slate-900 dark:text-white">
+                    {editingJob ? 'Edit Lamaran Kerja' : 'Tambah Lamaran Pekerjaan Baru'}
+                  </h3>
+                  <button onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i className="fa-solid fa-xmark text-lg"></i>
+                  </button>
+                </div>
+
+                <form onSubmit={handleSaveApplication} className="mt-4 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Perusahaan *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Contoh: GoTo, Traveloka"
+                        value={formData.company}
+                        onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Posisi / Jabatan *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Contoh: Frontend Engineer"
+                        value={formData.position}
+                        onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Tanggal Melamar</label>
+                      <input
+                        type="date"
+                        value={formData.dateApplied}
+                        onChange={(e) => setFormData({ ...formData, dateApplied: e.target.value })}
+                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Platform / Sumber</label>
+                      <select
+                        value={formData.platform}
+                        onChange={(e) => setFormData({ ...formData, platform: e.target.value })}
+                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      >
+                        {PLATFORMS.map(p => <option key={p} value={p}>{p}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Status Lamaran</label>
+                      <select
+                        value={formData.status}
+                        onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-brand-600 dark:text-brand-400 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      >
+                        {STATUS_OPTIONS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Lokasi (Opsional)</label>
+                      <input
+                        type="text"
+                        placeholder="Contoh: Jakarta (Hybrid)"
+                        value={formData.location}
+                        onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Gaji Ekspektasi / Tawaran</label>
+                      <input
+                        type="text"
+                        placeholder="Contoh: Rp 15.000.000"
+                        value={formData.salary}
+                        onChange={(e) => setFormData({ ...formData, salary: e.target.value })}
+                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Kontak HR / Recruiter</label>
+                      <input
+                        type="text"
+                        placeholder="Nama/Email Kontak HR"
+                        value={formData.contactPerson}
+                        onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
+                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Link Lowongan Kerja</label>
+                      <input
+                        type="url"
+                        placeholder="https://..."
+                        value={formData.jobUrl}
+                        onChange={(e) => setFormData({ ...formData, jobUrl: e.target.value })}
+                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Catatan Tambahan</label>
+                    <textarea
+                      rows="3"
+                      placeholder="Jadwal wawancara, materi tes, atau kesan perusahaan..."
+                      value={formData.notes}
+                      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                      className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    ></textarea>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+                    <button
+                      type="button"
+                      onClick={() => setIsFormOpen(false)}
+                      className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-brand-500/20"
+                    >
+                      Simpan Data
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Detail View Modal */}
+          {detailJob && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+              <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 my-8">
+                <div className="flex justify-between items-start pb-4 border-b border-slate-200 dark:border-slate-700">
+                  <div>
+                    <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider ${getStatusMeta(detailJob.status).color}`}>
+                      {getStatusMeta(detailJob.status).label}
+                    </span>
+                    <h2 className="text-xl font-bold font-display text-slate-900 dark:text-white mt-2">{detailJob.position}</h2>
+                    <p className="text-sm font-semibold text-brand-600 dark:text-brand-400">{detailJob.company}</p>
+                  </div>
+                  <button onClick={() => setDetailJob(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i className="fa-solid fa-xmark text-lg"></i>
+                  </button>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-4 py-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl p-4 border border-slate-200/60 dark:border-slate-700/60 text-xs">
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Tanggal Melamar</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{formatDate(detailJob.dateApplied)}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Platform</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{detailJob.platform}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Ekspektasi Gaji</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{detailJob.salary || '-'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Lokasi</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{detailJob.location || '-'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Kontak HR</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{detailJob.contactPerson || '-'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Link Pekerjaan</span>
+                    {detailJob.jobUrl ? (
+                      <a href={detailJob.jobUrl} target="_blank" rel="noreferrer" className="text-brand-600 dark:text-brand-400 font-semibold underline truncate block">
+                        Buka Tautan <i className="fa-solid fa-arrow-up-right-from-square text-[9px] ml-1"></i>
+                      </a>
+                    ) : <span className="text-slate-400">-</span>}
+                  </div>
+                </div>
+
+                {detailJob.notes && (
+                  <div className="mt-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Catatan:</h4>
+                    <p className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {detailJob.notes}
+                    </p>
+                  </div>
+                )}
+
+                {/* Status Timeline History */}
+                <div className="mt-6">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Riwayat Perkembangan:</h4>
+                  <div className="space-y-3 pl-2 border-l-2 border-slate-200 dark:border-slate-700 ml-2">
+                    {(detailJob.history || []).map((h, idx) => (
+                      <div key={idx} className="relative pl-4 text-xs">
+                        <span className="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full bg-brand-500 ring-4 ring-white dark:ring-slate-800"></span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-800 dark:text-slate-200">{getStatusMeta(h.status).label}</span>
+                          <span className="text-slate-400 text-[10px]">{formatDate(h.date)}</span>
+                        </div>
+                        {h.note && <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">{h.note}</p>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-6 mt-6 border-t border-slate-200 dark:border-slate-700">
+                  <button
+                    onClick={() => {
+                      const j = detailJob;
+                      setDetailJob(null);
+                      setAiModalJob(j);
+                    }}
+                    className="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors"
+                  >
+                    <i className="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Buka AI Assistant</span>
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        const j = detailJob;
+                        setDetailJob(null);
+                        openEditModal(j);
+                      }}
+                      className="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-600"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => setDetailJob(null)}
+                      className="px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-semibold shadow-md shadow-brand-500/20"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* AI Companion Modal */}
+          <AiModal
+            isOpen={!!aiModalJob}
+            job={aiModalJob}
+            onClose={() => setAiModalJob(null)}
+          />
+
+          {/* Toast Notification */}
+          <Toast toast={toast} onClose={() => setToast(null)} />
+
+          {/* Footer Copyright */}
+          <footer className="mt-auto border-t border-slate-200/80 dark:border-slate-800 bg-white/50 dark:bg-slate-800/50 py-4 transition-colors">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <p>© {new Date().getFullYear()} <span className="font-semibold text-slate-700 dark:text-slate-200">Budal Kerjo</span>. Made with <i className="fa-solid fa-heart text-rose-500 mx-0.5 animate-pulse"></i> by <span className="font-bold text-brand-600 dark:text-brand-400">Raiga</span>.</p>
+              <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 italic">Bismillah 19 jt lapangan pekerjaan 🚀</p>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
